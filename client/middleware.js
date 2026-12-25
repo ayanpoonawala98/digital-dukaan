@@ -1,13 +1,15 @@
 import { next } from '@vercel/edge';
 
-const apiBase = process.env.VITE_API_URL || 'https://api.digitaldukaan.space';
-const root = 'https://digitaldukaan.space';
+// Legacy Vercel edge middleware. Netlify serves the live site through client/netlify/edge-functions.
+// Kept in step with the real origin so a revived deploy can never point at the suspended old domain.
+const apiBase = process.env.VITE_API_URL || 'https://api.digitalshop.website';
+const root = 'https://digitalshop.website';
 const defaultImage = 'https://ik.imagekit.io/digitaldukaanayan/digital-dukaan/branding/digital-dukaan-hero_Z71uTHmDJ.jpg';
 const safeSlug = slug => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && !['api', 'www'].includes(slug);
 const escapeHtml = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const safeJson = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 const xml = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
-const canonicalStore = slug => `https://${slug}.digitaldukaan.space/`;
+const canonicalStore = slug => `${root}/store/${slug}`;
 const requestJson = async path => {
   const response = await fetch(`${apiBase}${path}`, { signal: AbortSignal.timeout(3500) });
   if (!response.ok) return { errorStatus: response.status };
@@ -18,7 +20,7 @@ export const config = { matcher: ['/', '/store/:path*', '/product/:path*', '/sit
 
 export default async function middleware(request) {
   const url = new URL(request.url);
-  if (url.pathname === '/sitemap.xml' && ['digitaldukaan.space', 'www.digitaldukaan.space'].includes(url.hostname)) {
+  if (url.pathname === '/sitemap.xml' && ['digitalshop.website', 'www.digitalshop.website'].includes(url.hostname)) {
     try {
       const list = await requestJson('/api/public/sitemap-stores');
       if (!Array.isArray(list?.slugs)) return new Response('Sitemap temporarily unavailable', { status: 503 });
@@ -27,7 +29,7 @@ export default async function middleware(request) {
     } catch { return new Response('Sitemap temporarily unavailable', { status: 503 }); }
   }
   const host = url.hostname.toLowerCase();
-  const hostedSlug = host.endsWith('.digitaldukaan.space') ? host.slice(0, -'.digitaldukaan.space'.length) : null;
+  const hostedSlug = null; // per-store subdomains are off; stores live at /store/<slug>
   const path = url.pathname.match(/^\/store\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/product\/(\d+))?\/?$/);
   const slug = hostedSlug && safeSlug(hostedSlug) ? hostedSlug : path?.[1];
   if (!slug || !safeSlug(slug)) return next();

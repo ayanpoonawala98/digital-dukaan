@@ -68,7 +68,7 @@ const ownerOnly = roles('owner');
 
 
 if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@digitaldukaan.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:noreply@digitalshop.website', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
 }
 
 const numId = (value, label = 'ID') => {
@@ -734,7 +734,7 @@ const pushLink = (store, raw) => {
   let url;
   try { url = new URL(text, 'https://digitalshop.website'); } catch { throw bad(400, 'Link is not valid'); }
   const own = `/store/${store.slug}`;
-  const ok = ['https:', 'http:'].includes(url.protocol) && (/^\//.test(text) || hosts.has(url.host) || url.host.endsWith('.digitaldukaan.space')) && (url.pathname === own || url.pathname.startsWith(`${own}/`));
+  const ok = ['https:', 'http:'].includes(url.protocol) && (/^\//.test(text) || hosts.has(url.host)) && (url.pathname === own || url.pathname.startsWith(`${own}/`));
   if (!ok) throw bad(400, 'Link must open a page of this shop');
   return `${url.pathname}${url.search}`.slice(0, 300);
 };

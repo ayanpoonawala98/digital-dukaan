@@ -1,6 +1,6 @@
 import { bad } from './core.js';
 
-const root = 'digitaldukaan.space';
+const root = 'digitalshop.website';
 const project = 'prj_HthHROqjsyYN3hwpf90ksDXNDhBc';
 const team = 'team_JZknP7y30o5ZLxIvDZrsxhRV';
 const reserved = new Set(['api', 'www']);

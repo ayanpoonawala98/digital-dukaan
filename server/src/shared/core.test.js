@@ -28,8 +28,8 @@ test('public signup and admin provisioning require superadmin access', async () 
 
 test('store subdomains validate the slug and reserve platform hosts', async () => {
   const { storeDomain, storeUrl } = await import('./utils/store-domain.js');
-  assert.equal(storeDomain('apna-kirana-store'), 'apna-kirana-store.digitaldukaan.space');
-  assert.equal(storeUrl('trendzauras'), 'https://trendzauras.digitaldukaan.space');
+  assert.equal(storeDomain('apna-kirana-store'), 'apna-kirana-store.digitalshop.website');
+  assert.equal(storeUrl('trendzauras'), 'https://trendzauras.digitalshop.website');
   assert.throws(() => storeDomain('api'), { status: 400 });
   assert.throws(() => storeDomain('www'), { status: 400 });
   assert.throws(() => storeDomain('not.valid'), { status: 400 });

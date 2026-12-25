@@ -3,13 +3,13 @@ import { readFile } from 'node:fs/promises';
 const regular = readFile(new URL('../fonts/DejaVuSans.ttf', import.meta.url));
 const bold = readFile(new URL('../fonts/DejaVuSans-Bold.ttf', import.meta.url));
 
-const api = process.env.VITE_API_URL || 'https://api.digitaldukaan.space';
+const api = process.env.VITE_API_URL || 'https://api.digitalshop.website';
 const safeSlug = value => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value || '');
 const defaultPhoto = 'https://ik.imagekit.io/digitaldukaanayan/digital-dukaan/branding/digital-dukaan-hero_Z71uTHmDJ.jpg';
 const goodImage = value => { try { const u = new URL(value); return u.protocol === 'https:' && (u.hostname === 'ik.imagekit.io' || u.hostname.endsWith('.imagekit.io')) ? u.href : defaultPhoto; } catch { return defaultPhoto; } };
 
 export async function GET(req) {
-  const url = new URL(req.url, 'https://digitaldukaan.space');
+  const url = new URL(req.url, 'https://digitalshop.website');
   const slug = url.searchParams.get('slug'); const id = url.searchParams.get('product');
   if (!safeSlug(slug) || (id && !/^[1-9]\d{0,8}$/.test(id))) return new Response('Bad request', { status:400 });
   try {

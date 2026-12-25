@@ -2,11 +2,14 @@
 
 WhatsApp-first catalogs for small businesses. Superadmins create each owner account and its initial store; each store has its own categories, products/services, WhatsApp number and shareable storefront. Customers browse, search, add to cart and tap **Order on WhatsApp** to open a chat with the store's number. Each order records a lead the owner can track and update on WhatsApp.
 
-## Live deployment (free tier)
+## Live deployment
 
-- Storefront: https://digitaldukaan.space (demo store: https://apna-kirana-store.digitaldukaan.space/)
-- API: https://api.digitaldukaan.space (serverless Express on Vercel)
-- Database: Neon Postgres (free), media: ImageKit (free)
+- Storefront: https://digitalshop.website, stores at `/store/<slug>` (Netlify; edge functions in `client/netlify/edge-functions`)
+- API: https://api.digitalshop.website, Swagger at `/docs` (Docker Compose on the owner's VPS, `deploy/`)
+- Database: Neon Postgres; media: ImageKit
+- Deploys: a push to `main` that touches `server/` or `deploy/` runs `.github/workflows/deploy-server.yml`, which pulls and rebuilds the API container on the VPS. The client deploys from Netlify on the same push.
+- Cron: `api.digitalshop.website/api/internal/daily-alerts` and `/purge-expired-stores`, bearer `CRON_SECRET` (scheduled externally).
+- `digitaldukaan.space` is suspended and belongs to a different project. Nothing in this app may point at it; see `docs/REBRAND.md`.
 
 ## Stack and layout
 
@@ -70,9 +73,7 @@ Backend deploys to Vercel as a serverless function (`server/api/index.js` + `ser
 
 ## Custom domain and shop subdomains
 
-The app runs at `https://digitaldukaan.space`, the API at `https://api.digitaldukaan.space`, and a store with slug `my-shop` at `https://my-shop.digitaldukaan.space`. Existing `/store/my-shop` links remain valid. Custom domain limits depend on the account and plan, so the store creation endpoint fails safely rather than claiming a link when the cap is reached.
-
-Hostinger DNS zone: A `@` -> `216.198.79.1`, CNAME `api` -> `bc6edcbe890ef85c.vercel-dns-017.com`, CNAME `*` -> `bb262c412972c4b2.vercel-dns-017.com`. Keep mail TXT/DKIM records intact. Each new store is explicitly registered with the frontend Vercel project by the API using a project-scoped `VERCEL_STORE_DOMAIN_TOKEN`. Its current vault entry expires 2027-09-29 and must be renewed before then. The wildcard DNS record alone does not attach an arbitrary hostname to the Vercel project. `STORE_SUBDOMAINS_READY=true` enables subdomain QR/WhatsApp links; `VITE_STORE_SUBDOMAINS_READY=true` enables subdomain sharing links. `VITE_API_URL=https://api.digitaldukaan.space`. Never put secrets in this source archive.
+Stores live at `/store/<slug>` on the app origin; per-store subdomains are disabled (`STORE_SUBDOMAINS_READY=false`). `VERCEL_STORE_DOMAIN_TOKEN` and the Vercel domain code in `server/src/shared/utils/store-domain.js` are leftovers from that path and stay dormant unless subdomains are switched on. Never put secrets in this source archive.
 
 The former Cloudinary assets are retained externally for rollback; new uploads and all current nonempty image URL fields use ImageKit.
 
