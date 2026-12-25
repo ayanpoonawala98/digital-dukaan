@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { clientIp } from '../../shared/abuse-limits.js';
-import jwt from 'jsonwebtoken';
 import { DataTypes, Op } from 'sequelize';
 import { sequelize, Business, Product, Lead, RestaurantOrder } from '../../models/index.js';
 import { bad, wrap } from '../../shared/utils/core.js';
+import { verifyTrackingToken } from '../../shared/tracking-secret.js';
 import { ownerList } from '../stores/owner-list-page.js';
 import { orderPhone } from '../crm/customer-pure.js';
 import { cleanReview, reviewerKey, publicName, reviewableProducts } from './reviews-pure.js';
@@ -49,7 +49,7 @@ const numId = v => { const n = Number(v); return Number.isInteger(n) && n > 0 ? 
 // Same capability the order tracking page uses: only the holder of the private tracking link can review.
 function verify(token, id, kind) {
   let a;
-  try { a = jwt.verify(token || '', process.env.JWT_SECRET, { audience: 'restaurant-tracking', issuer: 'digital-dukaan', algorithms: ['HS256'] }); } catch { throw bad(404, 'Order tracking link is invalid or expired'); }
+  try { a = verifyTrackingToken(token, { audience: 'restaurant-tracking', issuer: 'digital-dukaan', algorithms: ['HS256'] }); } catch { throw bad(404, 'Order tracking link is invalid or expired'); }
   if (!id || a.orderId !== id || (a.kind || 'restaurant') !== kind) throw bad(404, 'Order tracking link is invalid or expired');
   // A history-scoped link (phone history on any device) shows status and items only: no review text, no posting or editing as the reviewer.
   if (a.scope === 'history') throw bad(403, 'Reviews are not available on this link. Open the tracking link from your order confirmation.');

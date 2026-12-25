@@ -12,6 +12,7 @@ import jwt from 'jsonwebtoken';
 import { orderPhone } from '../features/crm/customer-pure.js';
 import { Op, fn, col, where as sqlWhere } from 'sequelize';
 import { storeUrl } from '../shared/utils/store-domain.js';
+import { signKey, verifyTrackingToken } from '../shared/tracking-secret.js';
 import {shopQrSvg, tableQrSvg} from '../features/stores/shop-qr.js';
 import { recordCustomerOrder, attachCustomerDevice, removeCustomerDevice } from '../features/crm/customer-sync.js';
 import { Business, Category, Product, Lead, PushSubscription, ShopRequest, RestaurantOrder, OrderPushSubscription, Coupon, TableRequest } from '../models/index.js';
@@ -176,10 +177,10 @@ r.post('/stores/:slug/restaurant-orders', wrap(async (req, res) => {
 
 const TRACKING_KINDS = { 'restaurant-orders': { kind: 'restaurant', model: () => RestaurantOrder, allowed: b => b.storeType === 'restaurant' }, 'lead-orders': { kind: 'lead', model: () => Lead, allowed: b => b.storeType !== 'restaurant' } };
 const kindModel = kind => (kind === 'restaurant' ? RestaurantOrder : Lead);
-function signTracking(kind, orderId, businessId, scope) { return jwt.sign({ orderId, businessId, kind, ...(scope ? { scope } : {}) }, process.env.JWT_SECRET, { audience: 'restaurant-tracking', issuer: 'digital-dukaan', expiresIn: '30d' }); }
+function signTracking(kind, orderId, businessId, scope) { return jwt.sign({ orderId, businessId, kind, ...(scope ? { scope } : {}) }, signKey(), { audience: 'restaurant-tracking', issuer: 'digital-dukaan', expiresIn: '30d' }); }
 const verifyTracking = (token, id, kind) => {
   let access;
-  try { access = jwt.verify(token || '', process.env.JWT_SECRET, { audience: 'restaurant-tracking', issuer: 'digital-dukaan', algorithms: ['HS256'] }); } catch { throw bad(404, 'Order tracking link is invalid or expired'); }
+  try { access = verifyTrackingToken(token, { audience: 'restaurant-tracking', issuer: 'digital-dukaan', algorithms: ['HS256'] }); } catch { throw bad(404, 'Order tracking link is invalid or expired'); }
   if (!id || access.orderId !== id || (access.kind || 'restaurant') !== kind) throw bad(404, 'Order tracking link is invalid or expired');
   return access;
 };
@@ -285,7 +286,7 @@ r.post('/stores/:slug/my-orders', wrap(async (req, res) => {
         let phoneOnly = true;
         try {
           const t = decodeURIComponent(String(sub.returnPath || '').split('#token=')[1] || '');
-          const acc = jwt.verify(t, process.env.JWT_SECRET, { audience: 'restaurant-tracking', issuer: 'digital-dukaan', algorithms: ['HS256'], ignoreExpiration: true });
+          const acc = verifyTrackingToken(t, { audience: 'restaurant-tracking', issuer: 'digital-dukaan', algorithms: ['HS256'], ignoreExpiration: true });
           if (acc.orderId === sub.orderId && (acc.kind || 'restaurant') === sub.orderType && acc.businessId === business.id && !acc.scope) phoneOnly = false;
         } catch { /* unverifiable: stays restricted */ }
         refs.set(key, { kind: sub.orderType, id: sub.orderId, phoneOnly });
