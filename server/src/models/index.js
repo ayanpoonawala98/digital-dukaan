@@ -10,6 +10,7 @@ export const User = sequelize.define('User', {
   passwordSetupHash: { type: DataTypes.STRING(64), allowNull: true },
   passwordSetupExpiresAt: { type: DataTypes.DATE, allowNull: true },
   passwordChangedAt: { type: DataTypes.DATE, allowNull: true },
+  sessionEpoch: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   role: { type: DataTypes.ENUM('owner', 'superadmin', 'staff'), defaultValue: 'owner' },
   active: { type: DataTypes.BOOLEAN, defaultValue: true },
   managerId: { type: DataTypes.INTEGER, allowNull: true },
