@@ -188,6 +188,18 @@ r.patch('/:storeId/staff/:id', ownerOnly, wrap(async (req, res) => {
   res.json({ staff:{ id:staff.id, name:staff.name, email:staff.email, active:staff.active, permissions:staffPerms(staff) } });
 }));
 
+// Owner sets a new password for a staff member of their own store. The staff member is signed out everywhere and
+// has to sign in again with it; there is no email round-trip, so this also works for staff with no mailbox.
+r.post('/:storeId/staff/:id/password', ownerOnly, wrap(async (req, res) => {
+  const staff = await User.unscoped().findOne({ where: { id: numId(req.params.id), managerId: req.user.id, staffBusinessId: bid(req), role: 'staff' } });
+  if (!staff) throw bad(404, 'Staff not found');
+  const { newPassword, confirmPassword } = req.body || {};
+  if (typeof newPassword !== 'string' || newPassword.length < 12 || newPassword.length > 128 || Buffer.byteLength(newPassword, 'utf8') > 72) throw bad(400, 'Use 12-72 bytes for the new password (at least 12 characters).');
+  if (newPassword !== confirmPassword) throw bad(400, 'New passwords do not match.');
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  await staff.update({ passwordHash, passwordChangedAt: new Date(), sessionEpoch: Number(staff.sessionEpoch || 0) + 1 });
+  res.json({ staff: { id: staff.id, name: staff.name, email: staff.email, active: staff.active } });
+}));
 r.delete('/:storeId/staff/:id', ownerOnly, wrap(async (req, res) => {
   const staff = await User.findOne({ where: { id:numId(req.params.id), managerId:req.user.id, staffBusinessId:bid(req), role:'staff' } });
   if (!staff) throw bad(404, 'Staff not found');

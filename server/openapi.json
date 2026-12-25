@@ -8221,6 +8221,75 @@
         ]
       }
     },
+    "/api/owner/{storeId}/staff/{id}/password": {
+      "post": {
+        "tags": [
+          "Owner and staff"
+        ],
+        "summary": "POST /api/owner/{storeId}/staff/{id}/password",
+        "description": "has to sign in again with it; there is no email round-trip, so this also works for staff with no mailbox.",
+        "operationId": "post_api_owner_storeId_staff_id_password",
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/owner/{storeId}/table-bills": {
       "post": {
         "tags": [
