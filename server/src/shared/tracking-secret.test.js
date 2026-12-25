@@ -53,3 +53,41 @@ test('a link signed with an unrelated key is rejected', () => {
     assert.throws(() => verifyTrackingToken(foreign, OPTS));
   });
 });
+
+// The token a customer already holds was minted by the code that is live today (fff3bfe, routes/public.js:179).
+// This is that call, copied verbatim, so the test proves the new verifier opens a live-shaped link rather than
+// a link this branch invented. The only substitution is the secret value, which stays the same one both sides use.
+const liveSignTracking = (kind, orderId, businessId, scope, secret) =>
+  jwt.sign({ orderId, businessId, kind, ...(scope ? { scope } : {}) }, secret, { audience: 'restaurant-tracking', issuer: 'digital-dukaan', expiresIn: '30d' });
+
+test('a live-shaped link minted by the deployed code opens under the new verifier', () => {
+  const jwtSecret = 'legacy-jwt-secret-' + 'x'.repeat(48);
+  withEnv({ JWT_SECRET: jwtSecret, TRACKING_SECRET: 'new-tracking-secret-' + 'y'.repeat(48) }, () => {
+    const plain = liveSignTracking('restaurant', 412, 9, undefined, jwtSecret);
+    const scoped = liveSignTracking('lead', 88, 9, 'history', jwtSecret);
+    assert.equal(verifyTrackingToken(plain, OPTS).orderId, 412);
+    assert.equal(verifyTrackingToken(scoped, OPTS).scope, 'history');
+    assert.equal(verifyTrackingToken(scoped, { ...OPTS, ignoreExpiration: true }).businessId, 9);
+  });
+});
+
+test('a link minted under the new secret opens, and one signed with neither secret is rejected', () => {
+  const jwtSecret = 'legacy-jwt-secret-' + 'x'.repeat(48);
+  const trackingSecret = 'new-tracking-secret-' + 'y'.repeat(48);
+  withEnv({ JWT_SECRET: jwtSecret, TRACKING_SECRET: trackingSecret }, () => {
+    const fresh = liveSignTracking('restaurant', 5, 1, undefined, trackingSecret);
+    assert.equal(verifyTrackingToken(fresh, OPTS).orderId, 5);
+    const stranger = liveSignTracking('restaurant', 5, 1, undefined, 'z'.repeat(64));
+    assert.throws(() => verifyTrackingToken(stranger, OPTS), /invalid|signature/i);
+  });
+});
+
+test('the issuer and audience the live code stamps are still enforced', () => {
+  const secret = 'legacy-jwt-secret-' + 'x'.repeat(48);
+  withEnv({ JWT_SECRET: secret, TRACKING_SECRET: undefined }, () => {
+    const wrongIssuer = jwt.sign(claims, secret, { audience: 'restaurant-tracking', issuer: 'someone-else', expiresIn: '30d' });
+    assert.throws(() => verifyTrackingToken(wrongIssuer, OPTS), /issuer/i);
+    const wrongAudience = jwt.sign(claims, secret, { audience: 'something-else', issuer: 'digital-dukaan', expiresIn: '30d' });
+    assert.throws(() => verifyTrackingToken(wrongAudience, OPTS), /audience/i);
+  });
+});
